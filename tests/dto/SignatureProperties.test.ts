@@ -36,6 +36,12 @@ describe('SignatureProperties tag mode', () => {
     expect(payload).not.toHaveProperty('originY');
   });
 
+  it('rejects a tag payload without size', () => {
+    expect(() =>
+      SignatureProperties.visibleWithTag('TTE-P1-431').toArray(),
+    ).toThrow(InvalidArgumentError);
+  });
+
   it.each([
     ['zero width', 0, 100],
     ['negative width', -1, 100],

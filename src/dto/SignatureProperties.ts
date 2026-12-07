@@ -1,13 +1,8 @@
 import { FileHelper } from '../support/FileHelper.js';
 import { InvalidArgumentError } from '../errors/InvalidArgumentError.js';
+import { assertPositiveSize } from '../support/assertPositiveSize.js';
 
 export type SignaturePropertiesPayload = Record<string, unknown>;
-
-function assertPositiveSize(value: number, name: 'width' | 'height'): void {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-    throw new InvalidArgumentError(`${name} must be a positive finite number`);
-  }
-}
 
 export class SignatureProperties {
   static readonly TAMPILAN_INVISIBLE = 'INVISIBLE' as const;
@@ -133,13 +128,14 @@ export class SignatureProperties {
       }
       if (this.tagKoordinat != null) {
         // Tag mode: position comes from the marker; never send page coordinates.
+        if (this.width == null || this.height == null) {
+          throw new InvalidArgumentError(
+            'width and height are required for tag mode; use withSize()',
+          );
+        }
         data.tag_koordinat = this.tagKoordinat;
-        if (this.width != null) {
-          data.width = this.width;
-        }
-        if (this.height != null) {
-          data.height = this.height;
-        }
+        data.width = this.width;
+        data.height = this.height;
       } else {
         if (this.page != null) {
           data.page = this.page;
