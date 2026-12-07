@@ -41,10 +41,11 @@ export class FetchHttpClient implements HttpClient {
     }
 
     const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      options.timeoutMs ?? this.timeoutMs,
-    );
+    let timedOut = false;
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, options.timeoutMs ?? this.timeoutMs);
 
     try {
       const res = await fetch(url, {
@@ -70,6 +71,12 @@ export class FetchHttpClient implements HttpClient {
         },
       };
     } catch (err) {
+      if (timedOut) {
+        throw new ApiError('HTTP request timed out', 0, null, {
+          cause: err,
+          timeout: true,
+        });
+      }
       const message =
         err instanceof Error ? err.message : 'Unknown network error';
       throw new ApiError(`HTTP request failed: ${message}`, 0, null, {

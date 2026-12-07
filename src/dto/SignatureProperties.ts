@@ -3,6 +3,12 @@ import { InvalidArgumentError } from '../errors/InvalidArgumentError.js';
 
 export type SignaturePropertiesPayload = Record<string, unknown>;
 
+function assertPositiveSize(value: number, name: 'width' | 'height'): void {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new InvalidArgumentError(`${name} must be a positive finite number`);
+  }
+}
+
 export class SignatureProperties {
   static readonly TAMPILAN_INVISIBLE = 'INVISIBLE' as const;
   static readonly TAMPILAN_VISIBLE = 'VISIBLE' as const;
@@ -89,7 +95,28 @@ export class SignatureProperties {
     return clone;
   }
 
+  /**
+   * Sets the visible signature box size in pixels.
+   * Required for tag mode; the tag marker itself supplies the position.
+   */
+  withSize(width: number, height: number): SignatureProperties {
+    assertPositiveSize(width, 'width');
+    assertPositiveSize(height, 'height');
+    const clone = this.clone();
+    clone.width = width;
+    clone.height = height;
+    return clone;
+  }
+
   withTagKoordinat(tag: string | null): SignatureProperties {
+    if (
+      tag != null &&
+      (this.page != null || this.originX != null || this.originY != null)
+    ) {
+      throw new InvalidArgumentError(
+        'tag_koordinat cannot be combined with page/originX/originY; use visibleWithTag() for tag mode',
+      );
+    }
     const clone = this.clone();
     clone.tagKoordinat = tag;
     return clone;
@@ -104,24 +131,33 @@ export class SignatureProperties {
       if (this.imageBase64 != null) {
         data.imageBase64 = this.imageBase64;
       }
-      if (this.page != null) {
-        data.page = this.page;
+      if (this.tagKoordinat != null) {
+        // Tag mode: position comes from the marker; never send page coordinates.
+        data.tag_koordinat = this.tagKoordinat;
+        if (this.width != null) {
+          data.width = this.width;
+        }
+        if (this.height != null) {
+          data.height = this.height;
+        }
+      } else {
+        if (this.page != null) {
+          data.page = this.page;
+        }
+        if (this.originX != null) {
+          data.originX = this.originX;
+        }
+        if (this.originY != null) {
+          data.originY = this.originY;
+        }
+        if (this.width != null) {
+          data.width = this.width;
+        }
+        if (this.height != null) {
+          data.height = this.height;
+        }
       }
-      if (this.originX != null) {
-        data.originX = this.originX;
-      }
-      if (this.originY != null) {
-        data.originY = this.originY;
-      }
-      if (this.width != null) {
-        data.width = this.width;
-      }
-      if (this.height != null) {
-        data.height = this.height;
-      }
-    }
-
-    if (this.tagKoordinat != null) {
+    } else if (this.tagKoordinat != null) {
       data.tag_koordinat = this.tagKoordinat;
     }
 

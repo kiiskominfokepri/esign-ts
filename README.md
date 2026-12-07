@@ -242,6 +242,42 @@ await esign.sign(
 );
 ```
 
+### V2 — visible sign with tag coordinates (multi-signer)
+
+Untuk PDF multi-penandatangan, aplikasi menyisipkan marker teks (mis. `TTE-P1-431`) ke PDF.
+Library cukup mengirim `tag_koordinat` dan ukuran kotak dalam **piksel**; mode tag **tidak pernah**
+mengirim `page`, `originX`, atau `originY`.
+
+```ts
+import { SignatureProperties } from '@kiiskominfokepri/esign';
+
+const props = SignatureProperties.visibleWithTag('TTE-P1-431')
+  .withSize(200, 100)
+  .withReason('Menyetujui Perjanjian Kinerja')
+  .withLocation('Tanjungpinang');
+
+await esign.signVisible(passphrase, '/path/doc.pdf', props);
+```
+
+Payload yang dihasilkan untuk `signatureProperties[0]`:
+
+```json
+{
+  "tampilan": "VISIBLE",
+  "tag_koordinat": "TTE-P1-431",
+  "width": 200,
+  "height": 100,
+  "location": "Tanjungpinang",
+  "reason": "Menyetujui Perjanjian Kinerja"
+}
+```
+
+`imageBase64` opsional: `visibleWithTag(tag, '/path/ttd.png')` mengonversi file ke base64,
+sedangkan `visibleWithTag(tag, base64, false)` mengirim base64 apa adanya. `withSize()` menolak
+`0`, angka negatif, `NaN`, dan non-number dengan `InvalidArgumentError`. Memanggil
+`withTagKoordinat()` pada properties mode koordinat juga melempar `InvalidArgumentError` —
+gunakan `visibleWithTag()`.
+
 ### V2 — TOTP, user status, seal
 
 ```ts
@@ -289,6 +325,7 @@ console.log(verify.getDocumentName());
 
 - HTTP API errors are returned as response objects (`response.ok === false`).
 - Transport failures throw `ApiError`.
+- `ApiError.isTimeout === true` menandai request yang melewati `timeoutMs`; `cause` berisi error abort asli. Verifikasi dulu sebelum retry karena TOTP bisa sudah terpakai.
 - Missing files throw `FileNotFoundError`.
 - Invalid arguments throw `InvalidArgumentError`.
 
