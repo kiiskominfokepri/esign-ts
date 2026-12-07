@@ -83,6 +83,46 @@ describe('EsignClientV1', () => {
     expect(history[0]!.options.formData).toBeInstanceOf(FormData);
   });
 
+  it('signVisible tag options send size without page coordinates', async () => {
+    const { esign, history } = client([
+      {
+        status: 200,
+        body: Buffer.from('%PDF'),
+        headers: { 'content-type': 'application/pdf' },
+      },
+    ]);
+
+    const options = VisibleSignOptions.withTag('TTE-P1-431')
+      .withSize(200, 100)
+      .withReason('OK');
+
+    await esign.signVisible('secret', samplePdf, options);
+
+    const form = history[0]!.options.formData as FormData;
+    expect(form.get('tampilan')).toBe('visible');
+    expect(form.get('tag_koordinat')).toBe('TTE-P1-431');
+    expect(form.get('width')).toBe('200');
+    expect(form.get('height')).toBe('100');
+    expect(form.get('page')).toBeNull();
+    expect(form.get('xAxis')).toBeNull();
+    expect(form.get('yAxis')).toBeNull();
+  });
+
+  it('rejects tag options without size', async () => {
+    const { esign } = client([]);
+    const options = VisibleSignOptions.withTag('TTE-P1-431');
+
+    await expect(
+      esign.signVisible('secret', samplePdf, options),
+    ).rejects.toBeInstanceOf(InvalidArgumentError);
+  });
+
+  it('rejects invalid tag size', () => {
+    expect(() =>
+      VisibleSignOptions.withTag('TTE-P1-431').withSize(0, 100),
+    ).toThrow(InvalidArgumentError);
+  });
+
   it('requires NIK', async () => {
     const { client: http } = createMockHttp([]);
     const esign = new EsignClientV1({

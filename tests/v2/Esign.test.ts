@@ -168,6 +168,20 @@ describe('EsignClientV2', () => {
     expect(response.canSign()).toBe(true);
   });
 
+  it('registerUser posts the documented registration path', async () => {
+    const { esign, history } = client([jsonBody({ success: true })]);
+
+    const response = await esign.registerUser('Nama Lengkap', 'user@example.go.id');
+    expect(response.ok).toBe(true);
+    expect(history[0]!.url).toBe(
+      'https://esign.test/api/v2/user/registration',
+    );
+    expect(history[0]!.options.json).toEqual({
+      nama: 'Nama Lengkap',
+      email: 'user@example.go.id',
+    });
+  });
+
   it('sealPdf', async () => {
     const { esign, history } = client([
       jsonBody({ file: [Buffer.from('%PDF seal').toString('base64')] }),

@@ -1,5 +1,6 @@
 import { FileHelper } from '../support/FileHelper.js';
 import { InvalidArgumentError } from '../errors/InvalidArgumentError.js';
+import { assertPositiveSize } from '../support/assertPositiveSize.js';
 
 export type VisibleSignMode = 'image' | 'qr' | 'tag';
 
@@ -74,6 +75,16 @@ export class VisibleSignOptions {
     return clone;
   }
 
+  /** Sets the visible signature box size in pixels. Required for tag mode. */
+  withSize(width: number, height: number): VisibleSignOptions {
+    assertPositiveSize(width, 'width');
+    assertPositiveSize(height, 'height');
+    const clone = this.clone();
+    clone.width = width;
+    clone.height = height;
+    return clone;
+  }
+
   withReason(reason: string | null): VisibleSignOptions {
     const clone = this.clone();
     clone.reason = reason;
@@ -121,13 +132,21 @@ export class VisibleSignOptions {
         if (!this.tagKoordinat) {
           throw new InvalidArgumentError('tag_koordinat is required for tag mode');
         }
+        if (this.width == null || this.height == null) {
+          throw new InvalidArgumentError(
+            'width and height are required for tag mode; use withSize()',
+          );
+        }
+        form.append('tag_koordinat', this.tagKoordinat);
+        form.append('width', String(this.width));
+        form.append('height', String(this.height));
         break;
       }
       default:
         throw new InvalidArgumentError(`Unknown visible sign mode: ${this.mode}`);
     }
 
-    if (this.tagKoordinat) {
+    if (this.mode !== VisibleSignOptions.MODE_TAG && this.tagKoordinat) {
       form.append('tag_koordinat', this.tagKoordinat);
     }
     if (this.reason != null) {

@@ -220,7 +220,8 @@ const response = await v2.signVisible(null, '/path/document.pdf', props, { totp:
 ### Visible Sign with Tag Coordinates
 
 Untuk PDF multi-penandatangan, aplikasi menyisipkan marker teks (mis. `TTE-P1-431`) ke PDF.
-Gunakan `visibleWithTag()` dengan ukuran kotak dalam **piksel**. Mode tag **tidak pernah**
+Gunakan `visibleWithTag()` dengan ukuran kotak dalam **piksel**; `withSize()` **wajib** karena
+juknis mewajibkan `width`/`height` untuk visualisasi visible. Mode tag **tidak pernah**
 mengirim `page`, `originX`, atau `originY` — posisi berasal dari marker.
 
 ```typescript
@@ -248,9 +249,10 @@ Payload `signatureProperties[0]` yang dikirim ke `POST /api/v2/sign/pdf`:
 ```
 
 `imageBase64` opsional. Path file dikonversi ke base64; base64 yang sudah ada dikirim apa adanya
-dengan `visibleWithTag(tag, base64, false)`. `withSize()` menolak `0`, angka negatif, `NaN`, dan
-non-number dengan `InvalidArgumentError`. `withTagKoordinat()` pada properties mode koordinat juga
-melempar `InvalidArgumentError`; gunakan `visibleWithTag()`.
+dengan `visibleWithTag(tag, base64, false)`. `withSize()` wajib untuk tag mode dan menolak `0`,
+angka negatif, `NaN`, serta non-number dengan `InvalidArgumentError`. Tag mode tanpa ukuran
+melempar `InvalidArgumentError` saat `toArray()`/sign. `withTagKoordinat()` pada properties mode
+koordinat juga melempar `InvalidArgumentError`; gunakan `visibleWithTag()`.
 
 ### Bulk Sign (Multiple Documents)
 
@@ -337,9 +339,9 @@ if (response.ok) {
 ### VisibleSignOptions (V1)
 
 ```typescript
-import { VisibleSignOptions, VisibleSignMode } from '@kiiskominfokepri/esign';
+import { VisibleSignOptions } from '@kiiskominfokepri/esign';
 
-// With image
+// Coordinate mode, with image
 const options = VisibleSignOptions.withImage(
   '/path/ttd.png',  // imagePath
   1,                // page
@@ -349,12 +351,13 @@ const options = VisibleSignOptions.withImage(
   50                // height
 )
   .withReason('Persetujuan')
-  .withLocation('Tanjungpinang')
-  .withMode(VisibleSignMode.IMAGE); // or TEXT
+  .withLocation('Tanjungpinang');
 
-// Text-only
-const options = VisibleSignOptions.withText('John Doe', 1, 50, 50, 200, 40)
-  .withReason('Disetujui');
+// Tag mode: marker already embedded in the PDF
+const tagOptions = VisibleSignOptions.withTag('TTE-P1-431')
+  .withSize(200, 100) // required, pixels
+  .withReason('Persetujuan')
+  .withLocation('Tanjungpinang');
 ```
 
 ### SignatureProperties (V2)
@@ -539,7 +542,7 @@ cp examples/.env.example examples/.env
 | TOTP | `/api/v2/sign/get/totp` | — | `requestSignTotp` |
 | User Status | `/api/user/status/{nik}` | `checkUserStatus` | — |
 | User Status | `/api/v2/user/check/status` | — | `checkUserStatus` |
-| Register | `/api/v2/user/register` | — | `registerUser` |
+| Register | `/api/v2/user/registration` | — | `registerUser` |
 | Seal Activation | `/api/v2/seal/get/activation` | — | `requestSealActivation` |
 | Seal Revoke | `/api/v2/seal/revoke/activation` | — | `revokeSealActivation` |
 | Seal TOTP | `/api/v2/seal/get/totp` | — | `requestSealTotp` |

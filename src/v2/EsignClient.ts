@@ -231,7 +231,7 @@ export class EsignClientV2 extends BaseClient {
   }
 
   async registerUser(nama: string, email: string): Promise<JsonResponse> {
-    const response = await this.post('/api/v2/user/register', {
+    const response = await this.post('/api/v2/user/registration', {
       json: { nama, email },
       headers: {
         'Content-Type': 'application/json',

@@ -1,6 +1,6 @@
 {
   "name": "@kiiskominfokepri/esign",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "TypeScript/Node.js client library for BSrE (Balai Sertifikasi Elektronik) Esign Client Service API v1 & v2",
   "type": "module",
   "main": "./dist/index.cjs",

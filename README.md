@@ -208,6 +208,20 @@ const options = VisibleSignOptions.withImage('/path/ttd.png', 1, 100, 100, 150, 
 const response = await esign.signVisible(passphrase, '/path/doc.pdf', options);
 ```
 
+### V1 — visible sign with tag coordinates
+
+```ts
+const options = VisibleSignOptions.withTag('TTE-P1-431')
+  .withSize(200, 100)
+  .withReason('Persetujuan')
+  .withLocation('Tanjungpinang');
+
+await esign.signVisible(passphrase, '/path/doc.pdf', options);
+```
+
+Mode tag tidak mengirim `page`/`xAxis`/`yAxis`; `withSize()` wajib karena `width`/`height`
+(piksel) diperlukan untuk semua visualisasi visible.
+
 ### V2 — invisible / bulk / visible
 
 ```ts
@@ -273,10 +287,11 @@ Payload yang dihasilkan untuk `signatureProperties[0]`:
 ```
 
 `imageBase64` opsional: `visibleWithTag(tag, '/path/ttd.png')` mengonversi file ke base64,
-sedangkan `visibleWithTag(tag, base64, false)` mengirim base64 apa adanya. `withSize()` menolak
-`0`, angka negatif, `NaN`, dan non-number dengan `InvalidArgumentError`. Memanggil
-`withTagKoordinat()` pada properties mode koordinat juga melempar `InvalidArgumentError` —
-gunakan `visibleWithTag()`.
+sedangkan `visibleWithTag(tag, base64, false)` mengirim base64 apa adanya. `withSize()` **wajib**
+untuk mode tag (juknis mewajibkan `width`/`height` untuk semua visualisasi visible); nilainya
+harus positif finite—`0`, angka negatif, `NaN`, dan non-number ditolak dengan
+`InvalidArgumentError`. Memanggil `withTagKoordinat()` pada properties mode koordinat juga
+melempar `InvalidArgumentError`—gunakan `visibleWithTag()`.
 
 ### V2 — TOTP, user status, seal
 
@@ -318,7 +333,7 @@ console.log(verify.getDocumentName());
 | V2 TOTP | `POST /api/v2/sign/get/totp` | `requestSignTotp` |
 | V2 verify | `POST /api/v2/verify/pdf` | `signVerification` |
 | V2 user status | `POST /api/v2/user/check/status` | `checkUserStatus` |
-| V2 register | `POST /api/v2/user/register` | `registerUser` |
+| V2 register | `POST /api/v2/user/registration` | `registerUser` |
 | V2 seal | `/api/v2/seal/*` | `requestSealActivation`, `revokeSealActivation`, `requestSealTotp`, `sealPdf` |
 
 ## Error handling
