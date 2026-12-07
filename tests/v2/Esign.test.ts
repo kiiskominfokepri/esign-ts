@@ -90,6 +90,41 @@ describe('EsignClientV2', () => {
     expect(sp.reason).toBe('Approve');
   });
 
+  it('signVisible sends tag_koordinat payload without page coordinates', async () => {
+    const { esign, history } = client([
+      jsonBody({ file: [Buffer.from('%PDF').toString('base64')] }),
+    ]);
+
+    const props = SignatureProperties.visibleWithTag('TTE-P1-431')
+      .withSize(200, 100)
+      .withReason('Menyetujui Perjanjian Kinerja')
+      .withLocation('Tanjungpinang');
+
+    const response = await esign.signVisible('secret', samplePdf, props);
+    expect(response.ok).toBe(true);
+
+    const req = history[0]!;
+    expect(req.url).toBe('https://esign.test/api/v2/sign/pdf');
+    expect(req.options.headers?.['Content-Type']).toBe('application/json');
+
+    const payload = req.options.json as Record<string, unknown>;
+    expect(payload.signatureProperties).toEqual([
+      {
+        tampilan: 'VISIBLE',
+        tag_koordinat: 'TTE-P1-431',
+        width: 200,
+        height: 100,
+        location: 'Tanjungpinang',
+        reason: 'Menyetujui Perjanjian Kinerja',
+      },
+    ]);
+
+    const sp = (payload.signatureProperties as Array<Record<string, unknown>>)[0]!;
+    expect(sp).not.toHaveProperty('page');
+    expect(sp).not.toHaveProperty('originX');
+    expect(sp).not.toHaveProperty('originY');
+  });
+
   it('bulk sign maps outputs', async () => {
     const second = join(tempDir, 'b.pdf');
     writeFileSync(second, '%PDF-1.4 b');

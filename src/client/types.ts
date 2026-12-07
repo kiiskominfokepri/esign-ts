@@ -31,7 +31,6 @@ export interface EsignClientOptions {
   username: string;
   password: string;
   timeoutMs?: number;
-  connectTimeoutMs?: number;
   httpClient?: HttpClient;
   nik?: string | null;
   email?: string | null;

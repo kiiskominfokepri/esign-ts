@@ -7,7 +7,6 @@ export type ApiVersion = 'v1' | 'v2' | '1' | '2';
 
 export type FactoryOptions = {
   timeoutMs?: number;
-  connectTimeoutMs?: number;
   httpClient?: HttpClient;
   nik?: string | null;
   email?: string | null;
@@ -19,7 +18,6 @@ export type CreateEsignClientOptions = {
   username: string;
   password: string;
   timeoutMs?: number;
-  connectTimeoutMs?: number;
   httpClient?: HttpClient;
   nik?: string | null;
   email?: string | null;
@@ -36,7 +34,6 @@ function buildOptions(
     username,
     password,
     timeoutMs: options.timeoutMs,
-    connectTimeoutMs: options.connectTimeoutMs,
     httpClient: options.httpClient,
     nik: options.nik,
     email: options.email,

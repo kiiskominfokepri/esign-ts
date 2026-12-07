@@ -217,6 +217,41 @@ const response = await v2.signVisible(passphrase, '/path/document.pdf', props);
 const response = await v2.signVisible(null, '/path/document.pdf', props, { totp: '123456' });
 ```
 
+### Visible Sign with Tag Coordinates
+
+Untuk PDF multi-penandatangan, aplikasi menyisipkan marker teks (mis. `TTE-P1-431`) ke PDF.
+Gunakan `visibleWithTag()` dengan ukuran kotak dalam **piksel**. Mode tag **tidak pernah**
+mengirim `page`, `originX`, atau `originY` — posisi berasal dari marker.
+
+```typescript
+import { SignatureProperties } from '@kiiskominfokepri/esign';
+
+const props = SignatureProperties.visibleWithTag('TTE-P1-431')
+  .withSize(200, 100)
+  .withReason('Menyetujui Perjanjian Kinerja')
+  .withLocation('Tanjungpinang');
+
+const response = await v2.signVisible(passphrase, '/path/document.pdf', props);
+```
+
+Payload `signatureProperties[0]` yang dikirim ke `POST /api/v2/sign/pdf`:
+
+```json
+{
+  "tampilan": "VISIBLE",
+  "tag_koordinat": "TTE-P1-431",
+  "width": 200,
+  "height": 100,
+  "location": "Tanjungpinang",
+  "reason": "Menyetujui Perjanjian Kinerja"
+}
+```
+
+`imageBase64` opsional. Path file dikonversi ke base64; base64 yang sudah ada dikirim apa adanya
+dengan `visibleWithTag(tag, base64, false)`. `withSize()` menolak `0`, angka negatif, `NaN`, dan
+non-number dengan `InvalidArgumentError`. `withTagKoordinat()` pada properties mode koordinat juga
+melempar `InvalidArgumentError`; gunakan `visibleWithTag()`.
+
 ### Bulk Sign (Multiple Documents)
 
 ```typescript
@@ -333,13 +368,29 @@ const props = SignatureProperties.invisible()
   .withLocation('Jakarta')
   .withPdfPassword('optional');
 
-// Visible
+// Visible (coordinate mode)
 const props = SignatureProperties.visible('/path/ttd.png', 1, 100, 100, 150, 50)
   .withReason('Persetujuan')
   .withLocation('Jakarta');
 
-// Convert to payload for direct API call
-const payload = props.toPayload();
+// Visible (tag mode, multi-signer)
+const tagProps = SignatureProperties.visibleWithTag('TTE-P1-431')
+  .withSize(200, 100)
+  .withReason('Persetujuan')
+  .withLocation('Jakarta');
+
+tagProps.toArray();
+// {
+//   tampilan: 'VISIBLE',
+//   tag_koordinat: 'TTE-P1-431',
+//   width: 200,
+//   height: 100,
+//   location: 'Jakarta',
+//   reason: 'Persetujuan'
+// }
+
+// Convert any properties to payload for direct API call
+const payload = tagProps.toArray();
 ```
 
 ---
@@ -368,6 +419,9 @@ try {
   // Transport/network errors
   if (err instanceof ApiError) {
     console.error('API transport error:', err.message);
+    if (err.isTimeout) {
+      // Request exceeded timeoutMs. Verify before retrying: TOTP may be consumed.
+    }
   } else if (err instanceof FileNotFoundError) {
     console.error('File not found:', err.message);
   } else if (err instanceof InvalidArgumentError) {
